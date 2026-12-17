@@ -102,6 +102,31 @@ public class TestAbstractEndpointSni {
     }
 
 
+    /**
+     * Upper case and trailing dot variants of a host name must resolve to the
+     * same SSLHostConfig as the lower case name (upstream 95f7778248,
+     * 1ac2f02d81 and cb3f4d354c).
+     */
+    @Test
+    public void testHostCaseAndTrailingDotDoNotBypass() {
+        AbstractEndpoint<?> endpoint = createEndpoint(true);
+        addSslHostConfig(endpoint, "localhost");
+        addSslHostConfig(endpoint, "foobar");
+
+        // No SNI, upper case host of a non default config
+        Assert.assertFalse(endpoint.checkSni(null, "FOOBAR"));
+        // No SNI, trailing dot host of a non default config
+        Assert.assertFalse(endpoint.checkSni(null, "foobar."));
+        Assert.assertFalse(endpoint.checkSni(null, "FooBar."));
+        // SNI for another host
+        Assert.assertFalse(endpoint.checkSni("localhost", "FOOBAR."));
+
+        // Matching names in another case or with a trailing dot are allowed
+        Assert.assertTrue(endpoint.checkSni("foobar", "FOOBAR."));
+        Assert.assertTrue(endpoint.checkSni("FOOBAR", "foobar"));
+    }
+
+
     @Test
     public void testSniMatchesHostIsAllowed() {
         AbstractEndpoint<?> endpoint = createEndpoint(true);
